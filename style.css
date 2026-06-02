@@ -11,9 +11,10 @@
   --color-primary-bg: #f3eeff;
   --color-danger: #e03b3b;
   --color-danger-light: #fff0f0;
-  --color-success: #27ae60;
   --color-text: #1a1a2e;
   --color-text-muted: #888;
+  --color-today: #1da362;
+  --color-today-bg: #e6f9f0;
   --color-border: #e0e0e0;
   --color-bg: #f8f7fc;
   --color-surface: #ffffff;
@@ -37,7 +38,7 @@ body {
   max-width: 560px;
   height: 100%;
   display: flex;
-  flex-direction: column;  /* 자식 요소를 세로로 쌓아 todo-list가 남은 공간을 차지하게 함 */
+  flex-direction: column;
   padding: 28px 16px 0;
 }
 
@@ -283,13 +284,13 @@ body {
 
 /* 오늘 날짜 */
 .week-day--today .week-day__name {
-  color: var(--color-primary);
+  color: var(--color-today);
   font-weight: 700;
 }
 
 .week-day--today .week-day__num {
-  background: var(--color-primary-bg);
-  color: var(--color-primary);
+  background: var(--color-today-bg);
+  color: var(--color-today);
 }
 
 /* 선택된 날짜 (오늘보다 우선 적용) */
@@ -312,6 +313,7 @@ body {
 /* ===== 날짜 네비게이터 ===== */
 .date-nav {
   flex-shrink: 0;
+  position: relative; /* display를 절대 중앙 정렬하기 위한 기준 */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -343,15 +345,18 @@ body {
   background: #e0d0fa;
 }
 
-/* 날짜 텍스트 영역 — 클릭하면 오늘로 이동 */
+/* 날짜 텍스트 영역 — 절대 중앙 정렬로 배지 유무와 관계없이 날짜 위치 고정 */
 .date-nav__display {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 8px;
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 8px;
   transition: background 0.15s;
+  white-space: nowrap;
 }
 
 .date-nav__display:hover {
@@ -365,12 +370,18 @@ body {
 }
 
 .date-nav__today-badge {
+  position: absolute;
+  left: calc(100% + 2px); /* 날짜 텍스트 바로 오른쪽에 떠 있음 — 레이아웃에 영향 없음 */
+  top: 50%;
+  transform: translateY(-50%);
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--color-primary);
-  background: var(--color-primary-bg);
+  color: var(--color-today);
+  background: var(--color-today-bg);
   padding: 2px 8px;
   border-radius: 20px;
+  white-space: nowrap;
+  visibility: hidden;
 }
 
 /* ===== 필터 탭 ===== */
@@ -586,6 +597,44 @@ body {
 
 .todo-edit-date:focus {
   border-color: var(--color-primary);
+}
+
+/* 드래그 핸들 */
+.todo-drag-handle {
+  flex-shrink: 0;
+  width: 18px;
+  text-align: center;
+  font-size: 1.1rem;
+  color: var(--color-border);
+  cursor: grab;
+  user-select: none;
+  transition: color 0.15s;
+}
+
+.todo-drag-handle:hover {
+  color: var(--color-text-muted);
+}
+
+.todo-drag-handle:active {
+  cursor: grabbing;
+}
+
+.todo-item--editing .todo-drag-handle {
+  margin-top: 7px;
+}
+
+/* 드래그 중인 아이템 */
+.todo-item--dragging {
+  opacity: 0.35;
+}
+
+/* 드롭 삽입 위치 표시 */
+.todo-item--drag-over-top {
+  border-top: 2px solid var(--color-primary);
+}
+
+.todo-item--drag-over-bottom {
+  border-bottom: 2px solid var(--color-primary);
 }
 
 /* Todo 항목 우측 액션 버튼 묶음 */

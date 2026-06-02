@@ -9,7 +9,6 @@ export function saveTodos(todos, nextId) {
 
 /**
  * 로컬스토리지에서 데이터를 불러와 { todos, nextId } 객체로 반환한다.
- * 데이터가 없거나 파싱에 실패하면 초기값을 반환한다.
  */
 export function loadTodos() {
   try {

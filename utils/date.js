@@ -20,7 +20,6 @@ export function formatDisplayDate(dateStr) {
 
 /**
  * 주어진 날짜가 속한 주의 월요일을 'YYYY-MM-DD'로 반환한다.
- * (getDay: 0=일, 1=월 ... 6=토 → Mon=0 기준으로 변환)
  */
 export function getMondayOfWeek(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);

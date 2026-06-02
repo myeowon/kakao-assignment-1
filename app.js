@@ -12,6 +12,9 @@ let nextId = 1;
 // 한글 IME 조합 중 Enter 중복 실행 방지 플래그
 let isComposing = false;
 
+// 드래그 중인 Todo의 id
+let draggedId = null;
+
 // 현재 선택된 상태 필터. 'all' | 'active' | 'completed'
 let currentFilter = 'all';
 
@@ -29,6 +32,7 @@ const todoList       = document.getElementById('todoList');
 const errorMessage   = document.getElementById('errorMessage');
 const emptyMessage   = document.getElementById('emptyMessage');
 const totalCount     = document.getElementById('totalCount');
+const activeCount    = document.getElementById('activeCount');
 const completedCount = document.getElementById('completedCount');
 const filterTabs     = document.querySelectorAll('.filter-tab');
 const prevDateBtn    = document.getElementById('prevDateBtn');
@@ -62,7 +66,7 @@ function navigateDate(delta) {
 function updateDateNav() {
   const todayStr = toDateString(new Date());
   dateText.textContent = formatDisplayDate(selectedDate);
-  todayBadge.classList.toggle('hidden', selectedDate !== todayStr);
+  todayBadge.style.visibility = selectedDate === todayStr ? 'visible' : 'hidden';
 }
 
 /* ===== 주간 뷰 ===== */
@@ -131,6 +135,20 @@ function renderWeekView() {
     btn.addEventListener('click', () => selectDateFromWeekView(dateStr));
     weekDaysEl.appendChild(btn);
   });
+}
+
+/* ===== 순서 변경 ===== */
+
+/**
+ * fromId 항목을 toId 항목의 앞(insertBefore=true) 또는 뒤에 삽입해 순서를 바꾼다.
+ */
+function reorderTodo(fromId, toId, insertBefore) {
+  const fromIndex = todos.findIndex(t => t.id === fromId);
+  const [dragged] = todos.splice(fromIndex, 1);
+  const toIndex = todos.findIndex(t => t.id === toId);
+  todos.splice(insertBefore ? toIndex : toIndex + 1, 0, dragged);
+  saveTodos(todos, nextId);
+  render();
 }
 
 /* ===== 핵심 CRUD 함수 ===== */
@@ -231,6 +249,56 @@ function createTodoElement(todo) {
   li.className = `todo-item${todo.completed ? ' todo-item--completed' : ''}`;
   li.dataset.id = todo.id;
 
+  // 드래그 핸들 — mousedown 시에만 li.draggable을 활성화해 버튼 오동작 방지
+  const dragHandle = document.createElement('div');
+  dragHandle.className = 'todo-drag-handle';
+  dragHandle.textContent = '⠿';
+  dragHandle.title = '드래그해서 순서 변경';
+  dragHandle.addEventListener('mousedown', () => { li.draggable = true; });
+  dragHandle.addEventListener('mouseup',   () => { li.draggable = false; });
+
+  li.addEventListener('dragstart', (e) => {
+    draggedId = todo.id;
+    e.dataTransfer.effectAllowed = 'move';
+    // requestAnimationFrame: 드래그 고스트 이미지 생성 후 스타일 적용
+    requestAnimationFrame(() => li.classList.add('todo-item--dragging'));
+  });
+
+  li.addEventListener('dragend', () => {
+    li.draggable = false;
+    draggedId = null;
+    li.classList.remove('todo-item--dragging');
+    document.querySelectorAll('.todo-item--drag-over-top, .todo-item--drag-over-bottom')
+      .forEach(el => el.classList.remove('todo-item--drag-over-top', 'todo-item--drag-over-bottom'));
+  });
+
+  li.addEventListener('dragover', (e) => {
+    if (draggedId === todo.id) return;
+    // 다른 그룹(진행 중 ↔ 완료) 간 드래그는 허용하지 않음
+    const dragged = todos.find(t => t.id === draggedId);
+    if (!dragged || dragged.completed !== todo.completed) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const midY = li.getBoundingClientRect().top + li.offsetHeight / 2;
+    li.classList.toggle('todo-item--drag-over-top',    e.clientY < midY);
+    li.classList.toggle('todo-item--drag-over-bottom', e.clientY >= midY);
+  });
+
+  li.addEventListener('dragleave', (e) => {
+    if (!li.contains(e.relatedTarget)) {
+      li.classList.remove('todo-item--drag-over-top', 'todo-item--drag-over-bottom');
+    }
+  });
+
+  li.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (draggedId === null || draggedId === todo.id) return;
+    const dragged = todos.find(t => t.id === draggedId);
+    if (!dragged || dragged.completed !== todo.completed) return;
+    const insertBefore = e.clientY < li.getBoundingClientRect().top + li.offsetHeight / 2;
+    reorderTodo(draggedId, todo.id, insertBefore);
+  });
+
   // 완료 체크박스
   const checkbox = document.createElement('button');
   checkbox.className = `todo-checkbox${todo.completed ? ' checked' : ''}`;
@@ -257,7 +325,7 @@ function createTodoElement(todo) {
   deleteBtn.addEventListener('click', () => deleteTodo(todo.id));
 
   actions.append(editBtn, deleteBtn);
-  li.append(checkbox, textSpan, actions);
+  li.append(dragHandle, checkbox, textSpan, actions);
 
   return li;
 }
