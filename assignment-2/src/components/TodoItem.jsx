@@ -39,7 +39,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
     <li
       ref={liRef}
       className={[
-        'flex gap-3 px-4 py-[14px] bg-surface rounded-xl shadow-card transition-opacity',
+        'flex gap-3 px-4 py-[14px] bg-surface rounded-xl transition-opacity',
         todo.completed ? 'opacity-[0.65]' : '',
         isEditing ? 'items-start' : 'items-center',
       ].join(' ')}

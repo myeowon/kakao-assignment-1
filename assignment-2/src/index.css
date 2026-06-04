@@ -37,7 +37,6 @@ body {
 .todo-scroll::-webkit-scrollbar-thumb  { background: #e0e0e0; border-radius: 4px; }
 .todo-scroll::-webkit-scrollbar-thumb:hover { background: #8a55e8; }
 
-/* classList로 직접 토글되는 드래그 인디케이터 */
 .drag-over-top    { border-top: 2px solid #672be0; }
 .drag-over-bottom { border-bottom: 2px solid #672be0; }
 .is-dragging      { opacity: 0.35; }
