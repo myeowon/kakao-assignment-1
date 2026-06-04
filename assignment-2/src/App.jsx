@@ -10,8 +10,6 @@ const FILTERS = [
   { value: 'completed', label: '완료' },
 ]
 
-/* ===== App ===== */
-
 function App() {
   const [todos, setTodos] = useState(() => loadFromStorage().todos)
   const [inputText, setInputText] = useState('')
