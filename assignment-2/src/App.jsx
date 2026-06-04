@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import TodoItem from './components/TodoItem'
 import './App.css'
 
@@ -29,14 +29,28 @@ function addDays(dateStr, delta) {
   return toDateString(date)
 }
 
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem('todos')
+    if (!raw) return { todos: [], nextId: 1 }
+    return JSON.parse(raw)
+  } catch {
+    return { todos: [], nextId: 1 }
+  }
+}
+
 function App() {
-  const [todos, setTodos] = useState([])
+  const [todos, setTodos] = useState(() => loadFromStorage().todos)
   const [inputText, setInputText] = useState('')
   const [showError, setShowError] = useState(false)
-  const [nextId, setNextId] = useState(1)
+  const [nextId, setNextId] = useState(() => loadFromStorage().nextId)
   const [isComposing, setIsComposing] = useState(false)
   const [filter, setFilter] = useState('all')
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()))
+
+  useEffect(() => {
+    localStorage.setItem('todos', JSON.stringify({ todos, nextId }))
+  }, [todos, nextId])
 
   const todayStr = toDateString(new Date())
   const isToday = selectedDate === todayStr
