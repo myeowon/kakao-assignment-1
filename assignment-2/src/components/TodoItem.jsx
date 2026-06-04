@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react'
 
+const btnBase = 'h-[34px] px-3 rounded-lg text-[0.82rem] font-semibold cursor-pointer transition-[opacity,transform] whitespace-nowrap active:scale-[0.97]'
+
 function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompletedRef, onReorder }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editText, setEditText] = useState(todo.text)
@@ -30,23 +32,27 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
   }
 
   function removeDragIndicators() {
-    liRef.current?.classList.remove('todo-item--drag-over-top', 'todo-item--drag-over-bottom')
+    liRef.current?.classList.remove('drag-over-top', 'drag-over-bottom')
   }
 
   return (
     <li
       ref={liRef}
-      className={`todo-item${todo.completed ? ' todo-item--completed' : ''}${isEditing ? ' todo-item--editing' : ''}`}
+      className={[
+        'flex gap-3 px-4 py-[14px] bg-surface rounded-xl shadow-card transition-opacity',
+        todo.completed ? 'opacity-[0.65]' : '',
+        isEditing ? 'items-start' : 'items-center',
+      ].join(' ')}
       onDragStart={(e) => {
         draggedIdRef.current = todo.id
         draggedCompletedRef.current = todo.completed
         e.dataTransfer.effectAllowed = 'move'
-        requestAnimationFrame(() => liRef.current?.classList.add('todo-item--dragging'))
+        requestAnimationFrame(() => liRef.current?.classList.add('is-dragging'))
       }}
       onDragEnd={() => {
         if (liRef.current) {
           liRef.current.draggable = false
-          liRef.current.classList.remove('todo-item--dragging')
+          liRef.current.classList.remove('is-dragging')
         }
         draggedIdRef.current = null
         draggedCompletedRef.current = null
@@ -58,8 +64,8 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
         e.preventDefault()
         e.dataTransfer.dropEffect = 'move'
         const midY = liRef.current.getBoundingClientRect().top + liRef.current.offsetHeight / 2
-        liRef.current.classList.toggle('todo-item--drag-over-top', e.clientY < midY)
-        liRef.current.classList.toggle('todo-item--drag-over-bottom', e.clientY >= midY)
+        liRef.current.classList.toggle('drag-over-top', e.clientY < midY)
+        liRef.current.classList.toggle('drag-over-bottom', e.clientY >= midY)
       }}
       onDragLeave={(e) => {
         if (!liRef.current?.contains(e.relatedTarget)) removeDragIndicators()
@@ -74,7 +80,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
       }}
     >
       <div
-        className="todo-drag-handle"
+        className={['shrink-0 w-[18px] text-center text-[1.1rem] text-line cursor-grab select-none transition-colors hover:text-muted active:cursor-grabbing', isEditing ? 'mt-[7px]' : ''].join(' ')}
         title="드래그해서 순서 변경"
         onMouseDown={() => { if (liRef.current) liRef.current.draggable = true }}
         onMouseUp={() => { if (liRef.current) liRef.current.draggable = false }}
@@ -83,16 +89,26 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
       </div>
 
       <button
-        className={`todo-checkbox${todo.completed ? ' checked' : ''}`}
+        className={[
+          'shrink-0 size-[22px] rounded-full border-2 cursor-pointer flex items-center justify-center transition-[background-color,border-color] hover:border-primary',
+          todo.completed ? 'bg-primary border-primary' : 'bg-transparent border-line',
+          isEditing ? 'mt-[7px]' : '',
+        ].join(' ')}
         onClick={() => onToggle(todo.id)}
         title={todo.completed ? '완료 취소' : '완료 처리'}
-      />
+      >
+        {todo.completed && (
+          <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+            <polyline points="1,6 4,7.5 9,1" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </button>
 
       {isEditing ? (
-        <div className="todo-edit-content">
+        <div className="flex-1 flex flex-col gap-2 min-w-0">
           <input
             type="text"
-            className="todo-edit-input"
+            className="w-full h-[34px] px-[10px] border-2 border-primary rounded-lg text-[0.95rem] text-ink outline-none"
             value={editText}
             onChange={e => setEditText(e.target.value)}
             onCompositionStart={() => setIsComposing(true)}
@@ -101,30 +117,32 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
             autoFocus
             maxLength={100}
           />
-          <div className="todo-edit-date-row">
+          <div className="flex items-center gap-2 text-[0.82rem] font-medium text-muted">
             <span>날짜</span>
             <input
               type="date"
-              className="todo-edit-date"
+              className="flex-1 h-[30px] px-2 border-[1.5px] border-line rounded-md text-[0.82rem] text-ink outline-none cursor-pointer focus:border-primary"
               value={editDate}
               onChange={e => setEditDate(e.target.value)}
             />
           </div>
         </div>
       ) : (
-        <span className="todo-text">{todo.text}</span>
+        <span className={['flex-1 text-[0.95rem] leading-[1.4] break-all', todo.completed ? 'line-through text-muted' : ''].join(' ')}>
+          {todo.text}
+        </span>
       )}
 
-      <div className="todo-actions">
+      <div className={['flex gap-1.5 shrink-0', isEditing ? 'mt-1' : ''].join(' ')}>
         {isEditing ? (
           <>
-            <button className="btn btn--save" onClick={handleSave}>저장</button>
-            <button className="btn btn--cancel" onClick={handleCancel}>취소</button>
+            <button className={`${btnBase} bg-primary text-white hover:bg-primary-light`} onClick={handleSave}>저장</button>
+            <button className={`${btnBase} bg-[#f0f0f0] text-muted hover:bg-[#e5e5e5]`} onClick={handleCancel}>취소</button>
           </>
         ) : (
           <>
-            <button className="btn btn--edit" onClick={handleStartEdit}>수정</button>
-            <button className="btn btn--delete" onClick={() => onDelete(todo.id)}>삭제</button>
+            <button className={`${btnBase} bg-primary-bg text-primary hover:bg-[#e0d0fa]`} onClick={handleStartEdit}>수정</button>
+            <button className={`${btnBase} bg-primary-bg text-primary hover:bg-[#e0d0fa]`} onClick={() => onDelete(todo.id)}>삭제</button>
           </>
         )}
       </div>

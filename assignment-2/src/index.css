@@ -1,3 +1,43 @@
-body {
-  margin: 0;
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #672be0;
+  --color-primary-light: #8a55e8;
+  --color-primary-bg: #f3eeff;
+  --color-danger: #e03b3b;
+  --color-danger-light: #fff0f0;
+  --color-ink: #1a1a2e;
+  --color-muted: #888888;
+  --color-line: #e0e0e0;
+  --color-surface: #ffffff;
+  --color-base: #f8f7fc;
+  --color-today: #1da362;
+  --color-today-bg: #e6f9f0;
+  --shadow-card: 0 4px 20px rgba(103, 43, 224, 0.08);
 }
+
+body {
+  font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+  background-color: #f8f7fc;
+  color: #1a1a2e;
+  height: 100dvh;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#root {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.todo-scroll::-webkit-scrollbar        { width: 4px; }
+.todo-scroll::-webkit-scrollbar-track  { background: transparent; }
+.todo-scroll::-webkit-scrollbar-thumb  { background: #e0e0e0; border-radius: 4px; }
+.todo-scroll::-webkit-scrollbar-thumb:hover { background: #8a55e8; }
+
+/* classList로 직접 토글되는 드래그 인디케이터 */
+.drag-over-top    { border-top: 2px solid #672be0; }
+.drag-over-bottom { border-bottom: 2px solid #672be0; }
+.is-dragging      { opacity: 0.35; }
