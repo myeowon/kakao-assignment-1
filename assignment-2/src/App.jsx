@@ -8,6 +8,27 @@ const FILTERS = [
   { value: 'completed', label: '완료' },
 ]
 
+function toDateString(date) {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function formatDisplayDate(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토']
+  return `${y}년 ${m}월 ${d}일 (${DAY_NAMES[date.getDay()]})`
+}
+
+function addDays(dateStr, delta) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  date.setDate(date.getDate() + delta)
+  return toDateString(date)
+}
+
 function App() {
   const [todos, setTodos] = useState([])
   const [inputText, setInputText] = useState('')
@@ -15,13 +36,17 @@ function App() {
   const [nextId, setNextId] = useState(1)
   const [isComposing, setIsComposing] = useState(false)
   const [filter, setFilter] = useState('all')
+  const [selectedDate, setSelectedDate] = useState(toDateString(new Date()))
+
+  const todayStr = toDateString(new Date())
+  const isToday = selectedDate === todayStr
 
   function addTodo() {
     if (!inputText.trim()) {
       setShowError(true)
       return
     }
-    setTodos(prev => [...prev, { id: nextId, text: inputText.trim(), completed: false }])
+    setTodos(prev => [...prev, { id: nextId, text: inputText.trim(), completed: false, date: selectedDate }])
     setNextId(prev => prev + 1)
     setInputText('')
     setShowError(false)
@@ -49,17 +74,28 @@ function App() {
     if (e.key === 'Enter') addTodo()
   }
 
-  const filteredTodos = todos.filter(t => {
-    if (filter === 'active') return !t.completed
-    if (filter === 'completed') return t.completed
-    return true
-  })
+  const filteredTodos = todos
+    .filter(t => t.date === selectedDate)
+    .filter(t => {
+      if (filter === 'active') return !t.completed
+      if (filter === 'completed') return t.completed
+      return true
+    })
 
   return (
     <div className="container">
       <header className="header">
         <h1 className="header__title">My Todo</h1>
       </header>
+
+      <div className="date-nav">
+        <button className="date-nav__btn" onClick={() => setSelectedDate(addDays(selectedDate, -1))}>&#8249;</button>
+        <div className="date-nav__display" onClick={() => setSelectedDate(todayStr)} title="클릭하면 오늘로 이동">
+          <span className="date-nav__date">{formatDisplayDate(selectedDate)}</span>
+          {isToday && <span className="date-nav__today-badge">오늘</span>}
+        </div>
+        <button className="date-nav__btn" onClick={() => setSelectedDate(addDays(selectedDate, 1))}>&#8250;</button>
+      </div>
 
       <div className="filter-tabs">
         {FILTERS.map(({ value, label }) => (
