@@ -2,12 +2,19 @@ import { useState } from 'react'
 import TodoItem from './components/TodoItem'
 import './App.css'
 
+const FILTERS = [
+  { value: 'all', label: '전체' },
+  { value: 'active', label: '진행 중' },
+  { value: 'completed', label: '완료' },
+]
+
 function App() {
   const [todos, setTodos] = useState([])
   const [inputText, setInputText] = useState('')
   const [showError, setShowError] = useState(false)
   const [nextId, setNextId] = useState(1)
   const [isComposing, setIsComposing] = useState(false)
+  const [filter, setFilter] = useState('all')
 
   function addTodo() {
     if (!inputText.trim()) {
@@ -42,17 +49,35 @@ function App() {
     if (e.key === 'Enter') addTodo()
   }
 
+  const filteredTodos = todos.filter(t => {
+    if (filter === 'active') return !t.completed
+    if (filter === 'completed') return t.completed
+    return true
+  })
+
   return (
     <div className="container">
       <header className="header">
         <h1 className="header__title">My Todo</h1>
       </header>
 
+      <div className="filter-tabs">
+        {FILTERS.map(({ value, label }) => (
+          <button
+            key={value}
+            className={`filter-tab${filter === value ? ' filter-tab--active' : ''}`}
+            onClick={() => setFilter(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <ul className="todo-list">
-        {todos.length === 0 && (
+        {filteredTodos.length === 0 && (
           <li className="empty-message">할 일을 추가해보세요!</li>
         )}
-        {todos.map(todo => (
+        {filteredTodos.map(todo => (
           <TodoItem
             key={todo.id}
             todo={todo}
