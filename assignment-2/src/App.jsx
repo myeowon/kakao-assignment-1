@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import TodoItem from './components/TodoItem'
 import WeekView from './components/WeekView'
 import './App.css'
@@ -80,6 +80,9 @@ function App() {
     return localStorage.getItem('weekStartDate') ?? getMondayOfWeek(toDateString(new Date()))
   })
 
+  const draggedIdRef = useRef(null)
+  const draggedCompletedRef = useRef(null)
+
   const todayStr = toDateString(new Date())
   const isToday = selectedDate === todayStr
 
@@ -110,8 +113,19 @@ function App() {
     setTodos(prev => prev.filter(t => t.id !== id))
   }
 
-  function editTodo(id, newText) {
-    setTodos(prev => prev.map(t => t.id === id ? { ...t, text: newText } : t))
+  function editTodo(id, newText, newDate) {
+    setTodos(prev => prev.map(t => t.id === id ? { ...t, text: newText, date: newDate } : t))
+  }
+
+  function reorderTodo(fromId, toId, insertBefore) {
+    setTodos(prev => {
+      const arr = [...prev]
+      const fromIndex = arr.findIndex(t => t.id === fromId)
+      const [dragged] = arr.splice(fromIndex, 1)
+      const toIndex = arr.findIndex(t => t.id === toId)
+      arr.splice(insertBefore ? toIndex : toIndex + 1, 0, dragged)
+      return arr
+    })
   }
 
   function navigateDate(delta) {
@@ -137,13 +151,20 @@ function App() {
     if (e.key === 'Enter') addTodo()
   }
 
-  const filteredTodos = todos
-    .filter(t => t.date === selectedDate)
+  const byDate = todos.filter(t => t.date === selectedDate)
+  const stats = {
+    total: byDate.length,
+    active: byDate.filter(t => !t.completed).length,
+    completed: byDate.filter(t => t.completed).length,
+  }
+
+  const filteredTodos = byDate
     .filter(t => {
       if (filter === 'active') return !t.completed
       if (filter === 'completed') return t.completed
       return true
     })
+    .sort((a, b) => filter === 'all' ? a.completed - b.completed : 0)
 
   return (
     <div className="container">
@@ -183,6 +204,12 @@ function App() {
         ))}
       </div>
 
+      <div className="todo-stats">
+        <span className="stats__item">전체 <b>{stats.total}</b></span>
+        <span className="stats__item">진행 중 <b>{stats.active}</b></span>
+        <span className="stats__item">완료 <b>{stats.completed}</b></span>
+      </div>
+
       <ul className="todo-list">
         {filteredTodos.length === 0 && (
           <li className="empty-message">할 일을 추가해보세요!</li>
@@ -194,6 +221,9 @@ function App() {
             onToggle={toggleComplete}
             onDelete={deleteTodo}
             onEdit={editTodo}
+            draggedIdRef={draggedIdRef}
+            draggedCompletedRef={draggedCompletedRef}
+            onReorder={reorderTodo}
           />
         ))}
       </ul>
