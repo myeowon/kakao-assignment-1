@@ -1,121 +1,86 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import TodoItem from './components/TodoItem'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [todos, setTodos] = useState([])
+  const [inputText, setInputText] = useState('')
+  const [showError, setShowError] = useState(false)
+  const [nextId, setNextId] = useState(1)
+  const [isComposing, setIsComposing] = useState(false)
+
+  function addTodo() {
+    if (!inputText.trim()) {
+      setShowError(true)
+      return
+    }
+    setTodos(prev => [...prev, { id: nextId, text: inputText.trim(), completed: false }])
+    setNextId(prev => prev + 1)
+    setInputText('')
+    setShowError(false)
+  }
+
+  function toggleComplete(id) {
+    setTodos(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t))
+  }
+
+  function deleteTodo(id) {
+    setTodos(prev => prev.filter(t => t.id !== id))
+  }
+
+  function editTodo(id, newText) {
+    setTodos(prev => prev.map(t => t.id === id ? { ...t, text: newText } : t))
+  }
+
+  function handleInputChange(e) {
+    setInputText(e.target.value)
+    if (e.target.value.trim()) setShowError(false)
+  }
+
+  function handleKeyDown(e) {
+    if (isComposing) return
+    if (e.key === 'Enter') addTodo()
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="container">
+      <header className="header">
+        <h1 className="header__title">My Todo</h1>
+      </header>
+
+      <ul className="todo-list">
+        {todos.length === 0 && (
+          <li className="empty-message">할 일을 추가해보세요!</li>
+        )}
+        {todos.map(todo => (
+          <TodoItem
+            key={todo.id}
+            todo={todo}
+            onToggle={toggleComplete}
+            onDelete={deleteTodo}
+            onEdit={editTodo}
+          />
+        ))}
+      </ul>
+
+      <section className="input-section">
+        <div className="input-wrapper">
+          <input
+            type="text"
+            className={`todo-input${showError ? ' input--error' : ''}`}
+            placeholder="할 일을 입력하세요..."
+            maxLength={100}
+            value={inputText}
+            onChange={handleInputChange}
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={() => setIsComposing(false)}
+            onKeyDown={handleKeyDown}
+          />
+          <button className="btn btn--primary" onClick={addTodo}>추가</button>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+        {showError && <p className="error-message">할 일을 입력해주세요.</p>}
       </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </div>
   )
 }
 
