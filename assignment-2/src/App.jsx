@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import TodoItem from './components/TodoItem'
+import WeekView from './components/WeekView'
 import './App.css'
 
 const FILTERS = [
@@ -7,6 +8,8 @@ const FILTERS = [
   { value: 'active', label: '진행 중' },
   { value: 'completed', label: '완료' },
 ]
+
+/* ===== 날짜 헬퍼 ===== */
 
 function toDateString(date) {
   const y = date.getFullYear()
@@ -29,6 +32,30 @@ function addDays(dateStr, delta) {
   return toDateString(date)
 }
 
+function getMondayOfWeek(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  const day = date.getDay()
+  const diff = day === 0 ? -6 : 1 - day
+  date.setDate(date.getDate() + diff)
+  return toDateString(date)
+}
+
+function getWeekDates(mondayStr) {
+  return Array.from({ length: 7 }, (_, i) => addDays(mondayStr, i))
+}
+
+function formatWeekRange(mondayStr) {
+  const sunday = addDays(mondayStr, 6)
+  const [y1, m1, d1] = mondayStr.split('-').map(Number)
+  const [y2, m2, d2] = sunday.split('-').map(Number)
+  if (y1 === y2 && m1 === m2) return `${y1}년 ${m1}월 ${d1}일 – ${d2}일`
+  if (y1 === y2) return `${y1}년 ${m1}월 ${d1}일 – ${m2}월 ${d2}일`
+  return `${y1}년 ${m1}월 ${d1}일 – ${y2}년 ${m2}월 ${d2}일`
+}
+
+/* ===== 로컬스토리지 ===== */
+
 function loadFromStorage() {
   try {
     const raw = localStorage.getItem('todos')
@@ -39,6 +66,8 @@ function loadFromStorage() {
   }
 }
 
+/* ===== App ===== */
+
 function App() {
   const [todos, setTodos] = useState(() => loadFromStorage().todos)
   const [inputText, setInputText] = useState('')
@@ -47,13 +76,20 @@ function App() {
   const [isComposing, setIsComposing] = useState(false)
   const [filter, setFilter] = useState('all')
   const [selectedDate, setSelectedDate] = useState(toDateString(new Date()))
+  const [weekStartDate, setWeekStartDate] = useState(() => {
+    return localStorage.getItem('weekStartDate') ?? getMondayOfWeek(toDateString(new Date()))
+  })
+
+  const todayStr = toDateString(new Date())
+  const isToday = selectedDate === todayStr
 
   useEffect(() => {
     localStorage.setItem('todos', JSON.stringify({ todos, nextId }))
   }, [todos, nextId])
 
-  const todayStr = toDateString(new Date())
-  const isToday = selectedDate === todayStr
+  useEffect(() => {
+    localStorage.setItem('weekStartDate', weekStartDate)
+  }, [weekStartDate])
 
   function addTodo() {
     if (!inputText.trim()) {
@@ -76,6 +112,19 @@ function App() {
 
   function editTodo(id, newText) {
     setTodos(prev => prev.map(t => t.id === id ? { ...t, text: newText } : t))
+  }
+
+  function navigateDate(delta) {
+    const newDate = addDays(selectedDate, delta)
+    const newMonday = getMondayOfWeek(newDate)
+    setSelectedDate(newDate)
+    if (newMonday !== weekStartDate) setWeekStartDate(newMonday)
+  }
+
+  function navigateWeek(delta) {
+    const newMonday = addDays(weekStartDate, delta * 7)
+    setWeekStartDate(newMonday)
+    setSelectedDate(newMonday)
   }
 
   function handleInputChange(e) {
@@ -102,13 +151,24 @@ function App() {
         <h1 className="header__title">My Todo</h1>
       </header>
 
+      <WeekView
+        weekDates={getWeekDates(weekStartDate)}
+        selectedDate={selectedDate}
+        todayStr={todayStr}
+        todos={todos}
+        weekRangeLabel={formatWeekRange(weekStartDate)}
+        onSelectDate={setSelectedDate}
+        onPrevWeek={() => navigateWeek(-1)}
+        onNextWeek={() => navigateWeek(1)}
+      />
+
       <div className="date-nav">
-        <button className="date-nav__btn" onClick={() => setSelectedDate(addDays(selectedDate, -1))}>&#8249;</button>
+        <button className="date-nav__btn" onClick={() => navigateDate(-1)}>&#8249;</button>
         <div className="date-nav__display" onClick={() => setSelectedDate(todayStr)} title="클릭하면 오늘로 이동">
           <span className="date-nav__date">{formatDisplayDate(selectedDate)}</span>
           {isToday && <span className="date-nav__today-badge">오늘</span>}
         </div>
-        <button className="date-nav__btn" onClick={() => setSelectedDate(addDays(selectedDate, 1))}>&#8250;</button>
+        <button className="date-nav__btn" onClick={() => navigateDate(1)}>&#8250;</button>
       </div>
 
       <div className="filter-tabs">
