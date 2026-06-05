@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import TodoItem from './components/TodoItem'
 import WeekView from './components/WeekView'
+import { Button } from './components/ui/Button'
+import { IconButton } from './components/ui/IconButton'
+import { Input } from './components/ui/Input'
+import { cn } from './lib/cn'
 import { toDateString, formatDisplayDate, addDays, getMondayOfWeek, getWeekDates, formatWeekRange } from './utils/dateUtils'
 import { loadFromStorage } from './utils/storage'
 
@@ -109,9 +113,9 @@ function App() {
     .sort((a, b) => filter === 'all' ? a.completed - b.completed : 0)
 
   return (
-    <div className="w-full max-w-[560px] h-dvh flex flex-col px-4 pt-7">
+    <div className="w-full max-w-app h-dvh flex flex-col px-4 pt-7">
       <header className="mb-4 shrink-0">
-        <h1 className="text-[2rem] font-bold text-primary tracking-[-0.5px]">My Todo</h1>
+        <h1 className="text-title font-bold text-primary tracking-title">My Todo</h1>
       </header>
 
       <WeekView
@@ -125,11 +129,8 @@ function App() {
         onNextWeek={() => navigateWeek(1)}
       />
 
-      <div className="shrink-0 relative flex items-center justify-between mb-3 px-3 py-[10px] bg-surface rounded-xl shadow-card">
-        <button
-          className="size-9 rounded-lg bg-primary-bg text-primary text-2xl leading-none cursor-pointer flex items-center justify-center transition-colors shrink-0 hover:bg-[#e0d0fa]"
-          onClick={() => navigateDate(-1)}
-        >&#8249;</button>
+      <div className="shrink-0 relative flex items-center justify-between mb-3 px-3 py-2.5 bg-surface rounded-xl shadow-card">
+        <IconButton size="md" onClick={() => navigateDate(-1)}>&#8249;</IconButton>
         <div
           className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 cursor-pointer px-2 py-1 rounded-lg transition-colors whitespace-nowrap hover:bg-primary-bg"
           onClick={() => setSelectedDate(todayStr)}
@@ -137,25 +138,22 @@ function App() {
         >
           <span className="text-base font-semibold text-ink">{formatDisplayDate(selectedDate)}</span>
           {isToday && (
-            <span className="text-[0.72rem] font-bold text-today bg-today-bg py-0.5 px-2 rounded-[20px]">오늘</span>
+            <span className="text-badge font-bold text-today bg-today-bg py-0.5 px-2 rounded-pill">오늘</span>
           )}
         </div>
-        <button
-          className="size-9 rounded-lg bg-primary-bg text-primary text-2xl leading-none cursor-pointer flex items-center justify-center transition-colors shrink-0 hover:bg-[#e0d0fa]"
-          onClick={() => navigateDate(1)}
-        >&#8250;</button>
+        <IconButton size="md" onClick={() => navigateDate(1)}>&#8250;</IconButton>
       </div>
 
-      <div className="shrink-0 flex gap-1.5 mb-[10px] bg-surface p-1 rounded-xl shadow-card">
+      <div className="shrink-0 flex gap-1.5 mb-2.5 bg-surface p-1 rounded-xl shadow-card">
         {FILTERS.map(({ value, label }) => (
           <button
             key={value}
-            className={[
-              'flex-1 h-9 rounded-lg text-[0.88rem] cursor-pointer transition-[background-color,color] whitespace-nowrap',
+            className={cn(
+              'flex-1 h-9 rounded-lg text-tab cursor-pointer transition-colors whitespace-nowrap',
               filter === value
                 ? 'bg-primary text-white font-bold hover:bg-primary-light'
                 : 'font-medium text-muted bg-transparent hover:bg-primary-bg hover:text-primary',
-            ].join(' ')}
+            )}
             onClick={() => setFilter(value)}
           >
             {label}
@@ -163,15 +161,15 @@ function App() {
         ))}
       </div>
 
-      <div className="shrink-0 flex gap-4 mb-[10px] text-[0.85rem] text-muted">
+      <div className="shrink-0 flex gap-4 mb-2.5 text-label text-muted">
         <span>전체 <b className="font-bold text-ink">{stats.total}</b></span>
         <span>진행 중 <b className="font-bold text-ink">{stats.active}</b></span>
         <span>완료 <b className="font-bold text-ink">{stats.completed}</b></span>
       </div>
 
-      <ul className="list-none flex flex-col gap-[10px] flex-1 min-h-0 overflow-y-auto pr-0.5 pb-2 todo-scroll">
+      <ul className="list-none flex flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto pr-0.5 pb-2 todo-scroll">
         {filteredTodos.length === 0 && (
-          <li className="text-center py-12 text-muted text-[0.95rem]">할 일을 추가해보세요!</li>
+          <li className="text-center py-12 text-muted text-body">할 일을 추가해보세요!</li>
         )}
         {filteredTodos.map(todo => (
           <TodoItem
@@ -189,12 +187,10 @@ function App() {
 
       <section className="shrink-0 pt-3 pb-6 border-t border-line bg-base">
         <div className="flex gap-2">
-          <input
+          <Input
             type="text"
-            className={[
-              'flex-1 h-12 px-4 border-2 rounded-xl text-[0.95rem] text-ink bg-surface outline-none transition-colors focus:border-primary',
-              showError ? 'border-danger' : 'border-line',
-            ].join(' ')}
+            className="flex-1 h-12 px-4 rounded-xl text-body"
+            error={showError}
             placeholder="할 일을 입력하세요..."
             maxLength={100}
             value={inputText}
@@ -203,13 +199,10 @@ function App() {
             onCompositionEnd={() => setIsComposing(false)}
             onKeyDown={handleKeyDown}
           />
-          <button
-            className="h-12 px-5 bg-primary text-white rounded-xl text-[0.9rem] font-semibold cursor-pointer transition-[opacity,transform] whitespace-nowrap active:scale-[0.97] hover:bg-primary-light"
-            onClick={addTodo}
-          >추가</button>
+          <Button variant="primary" size="md" onClick={addTodo}>추가</Button>
         </div>
         {showError && (
-          <p className="mt-2 px-3 py-2 bg-danger-light text-danger rounded-lg text-[0.85rem] font-medium">
+          <p className="mt-2 px-3 py-2 bg-danger-light text-danger rounded-lg text-label font-medium">
             할 일을 입력해주세요.
           </p>
         )}

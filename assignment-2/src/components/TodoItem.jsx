@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
-
-const btnBase = 'h-[34px] px-3 rounded-lg text-[0.82rem] font-semibold cursor-pointer transition-[opacity,transform] whitespace-nowrap active:scale-[0.97]'
+import { cn } from '../lib/cn'
+import { Button } from './ui/Button'
 
 function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompletedRef, onReorder }) {
   const [isEditing, setIsEditing] = useState(false)
@@ -38,11 +38,11 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
   return (
     <li
       ref={liRef}
-      className={[
-        'flex gap-3 px-4 py-[14px] bg-surface rounded-xl transition-opacity',
-        todo.completed ? 'opacity-[0.65]' : '',
+      className={cn(
+        'flex gap-3 px-4 py-3.5 bg-surface rounded-xl transition-opacity',
+        todo.completed && 'opacity-65',
         isEditing ? 'items-start' : 'items-center',
-      ].join(' ')}
+      )}
       onDragStart={(e) => {
         draggedIdRef.current = todo.id
         draggedCompletedRef.current = todo.completed
@@ -80,7 +80,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
       }}
     >
       <div
-        className={['shrink-0 w-[18px] text-center text-[1.1rem] text-line cursor-grab select-none transition-colors hover:text-muted active:cursor-grabbing', isEditing ? 'mt-[7px]' : ''].join(' ')}
+        className={cn('shrink-0 w-drag-handle text-center text-icon text-line cursor-grab select-none transition-colors hover:text-muted active:cursor-grabbing', isEditing && 'mt-edit')}
         title="드래그해서 순서 변경"
         onMouseDown={() => { if (liRef.current) liRef.current.draggable = true }}
         onMouseUp={() => { if (liRef.current) liRef.current.draggable = false }}
@@ -89,11 +89,11 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
       </div>
 
       <button
-        className={[
-          'shrink-0 size-[22px] rounded-full border-2 cursor-pointer flex items-center justify-center transition-[background-color,border-color] hover:border-primary',
+        className={cn(
+          'shrink-0 size-checkbox rounded-full border-2 cursor-pointer flex items-center justify-center transition-colors hover:border-primary',
           todo.completed ? 'bg-primary border-primary' : 'bg-transparent border-line',
-          isEditing ? 'mt-[7px]' : '',
-        ].join(' ')}
+          isEditing && 'mt-edit',
+        )}
         onClick={() => onToggle(todo.id)}
         title={todo.completed ? '완료 취소' : '완료 처리'}
       >
@@ -108,7 +108,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
         <div className="flex-1 flex flex-col gap-2 min-w-0">
           <input
             type="text"
-            className="w-full h-[34px] px-[10px] border-2 border-primary rounded-lg text-[0.95rem] text-ink outline-none"
+            className="w-full h-btn-sm px-2.5 border-2 border-primary rounded-lg text-body text-ink outline-none"
             value={editText}
             onChange={e => setEditText(e.target.value)}
             onCompositionStart={() => setIsComposing(true)}
@@ -117,32 +117,32 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, draggedIdRef, draggedCompl
             autoFocus
             maxLength={100}
           />
-          <div className="flex items-center gap-2 text-[0.82rem] font-medium text-muted">
+          <div className="flex items-center gap-2 text-meta font-medium text-muted">
             <span>날짜</span>
             <input
               type="date"
-              className="flex-1 h-[30px] px-2 border-[1.5px] border-line rounded-md text-[0.82rem] text-ink outline-none cursor-pointer focus:border-primary"
+              className="flex-1 h-input-date px-2 border-thin border-line rounded-md text-meta text-ink outline-none cursor-pointer focus:border-primary"
               value={editDate}
               onChange={e => setEditDate(e.target.value)}
             />
           </div>
         </div>
       ) : (
-        <span className={['flex-1 text-[0.95rem] leading-[1.4] break-all', todo.completed ? 'line-through text-muted' : ''].join(' ')}>
+        <span className={cn('flex-1 text-body leading-body break-all', todo.completed && 'line-through text-muted')}>
           {todo.text}
         </span>
       )}
 
-      <div className={['flex gap-1.5 shrink-0', isEditing ? 'mt-1' : ''].join(' ')}>
+      <div className={cn('flex gap-1.5 shrink-0', isEditing && 'mt-1')}>
         {isEditing ? (
           <>
-            <button className={`${btnBase} bg-primary text-white hover:bg-primary-light`} onClick={handleSave}>저장</button>
-            <button className={`${btnBase} bg-[#f0f0f0] text-muted hover:bg-[#e5e5e5]`} onClick={handleCancel}>취소</button>
+            <Button variant="primary" onClick={handleSave}>저장</Button>
+            <Button variant="neutral" onClick={handleCancel}>취소</Button>
           </>
         ) : (
           <>
-            <button className={`${btnBase} bg-primary-bg text-primary hover:bg-[#e0d0fa]`} onClick={handleStartEdit}>수정</button>
-            <button className={`${btnBase} bg-primary-bg text-primary hover:bg-[#e0d0fa]`} onClick={() => onDelete(todo.id)}>삭제</button>
+            <Button variant="ghost" onClick={handleStartEdit}>수정</Button>
+            <Button variant="ghost" onClick={() => onDelete(todo.id)}>삭제</Button>
           </>
         )}
       </div>
