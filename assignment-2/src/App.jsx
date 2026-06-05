@@ -1,12 +1,13 @@
-import { useState, useEffect, useRef } from 'react'
-import TodoItem from './components/TodoItem'
-import WeekView from './components/WeekView'
+import { useState } from 'react'
+import { useTodos } from './features/todos/hooks/useTodos'
+import { useDateNavigation } from './features/calendar/hooks/useDateNavigation'
+import WeekView from './features/calendar/components/WeekView'
+import TodoList from './features/todos/components/TodoList'
 import { Button } from './components/ui/Button'
 import { IconButton } from './components/ui/IconButton'
 import { Input } from './components/ui/Input'
 import { cn } from './lib/cn'
-import { toDateString, formatDisplayDate, addDays, getMondayOfWeek, getWeekDates, formatWeekRange } from './utils/dateUtils'
-import { loadFromStorage } from './utils/storage'
+import { getWeekDates, formatDisplayDate, formatWeekRange } from './utils/dateUtils'
 
 const FILTERS = [
   { value: 'all', label: '전체' },
@@ -15,76 +16,29 @@ const FILTERS = [
 ]
 
 function App() {
-  const [todos, setTodos] = useState(() => loadFromStorage().todos)
+  const { todos, filter, setFilter, addTodo, toggleComplete, deleteTodo, editTodo, reorderTodo } = useTodos()
+  const { selectedDate, weekStartDate, todayStr, navigateDate, navigateWeek, goToToday, setSelectedDate } = useDateNavigation()
   const [inputText, setInputText] = useState('')
   const [showError, setShowError] = useState(false)
-  const [nextId, setNextId] = useState(() => loadFromStorage().nextId)
   const [isComposing, setIsComposing] = useState(false)
-  const [filter, setFilter] = useState('all')
-  const [selectedDate, setSelectedDate] = useState(toDateString(new Date()))
-  const [weekStartDate, setWeekStartDate] = useState(() => {
-    return localStorage.getItem('weekStartDate') ?? getMondayOfWeek(toDateString(new Date()))
-  })
 
-  const draggedIdRef = useRef(null)
-  const draggedCompletedRef = useRef(null)
-
-  const todayStr = toDateString(new Date())
   const isToday = selectedDate === todayStr
 
-  useEffect(() => {
-    localStorage.setItem('todos', JSON.stringify({ todos, nextId }))
-  }, [todos, nextId])
+  const byDate = todos.filter(t => t.date === selectedDate)
+  const stats = {
+    total: byDate.length,
+    active: byDate.filter(t => !t.completed).length,
+    completed: byDate.filter(t => t.completed).length,
+  }
 
-  useEffect(() => {
-    localStorage.setItem('weekStartDate', weekStartDate)
-  }, [weekStartDate])
-
-  function addTodo() {
+  function handleAdd() {
     if (!inputText.trim()) {
       setShowError(true)
       return
     }
-    setTodos(prev => [...prev, { id: nextId, text: inputText.trim(), completed: false, date: selectedDate }])
-    setNextId(prev => prev + 1)
+    addTodo(inputText.trim(), selectedDate)
     setInputText('')
     setShowError(false)
-  }
-
-  function toggleComplete(id) {
-    setTodos(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t))
-  }
-
-  function deleteTodo(id) {
-    setTodos(prev => prev.filter(t => t.id !== id))
-  }
-
-  function editTodo(id, newText, newDate) {
-    setTodos(prev => prev.map(t => t.id === id ? { ...t, text: newText, date: newDate } : t))
-  }
-
-  function reorderTodo(fromId, toId, insertBefore) {
-    setTodos(prev => {
-      const arr = [...prev]
-      const fromIndex = arr.findIndex(t => t.id === fromId)
-      const [dragged] = arr.splice(fromIndex, 1)
-      const toIndex = arr.findIndex(t => t.id === toId)
-      arr.splice(insertBefore ? toIndex : toIndex + 1, 0, dragged)
-      return arr
-    })
-  }
-
-  function navigateDate(delta) {
-    const newDate = addDays(selectedDate, delta)
-    const newMonday = getMondayOfWeek(newDate)
-    setSelectedDate(newDate)
-    if (newMonday !== weekStartDate) setWeekStartDate(newMonday)
-  }
-
-  function navigateWeek(delta) {
-    const newMonday = addDays(weekStartDate, delta * 7)
-    setWeekStartDate(newMonday)
-    setSelectedDate(newMonday)
   }
 
   function handleInputChange(e) {
@@ -94,23 +48,8 @@ function App() {
 
   function handleKeyDown(e) {
     if (isComposing) return
-    if (e.key === 'Enter') addTodo()
+    if (e.key === 'Enter') handleAdd()
   }
-
-  const byDate = todos.filter(t => t.date === selectedDate)
-  const stats = {
-    total: byDate.length,
-    active: byDate.filter(t => !t.completed).length,
-    completed: byDate.filter(t => t.completed).length,
-  }
-
-  const filteredTodos = byDate
-    .filter(t => {
-      if (filter === 'active') return !t.completed
-      if (filter === 'completed') return t.completed
-      return true
-    })
-    .sort((a, b) => filter === 'all' ? a.completed - b.completed : 0)
 
   return (
     <div className="w-full max-w-app h-dvh flex flex-col px-4 pt-7">
@@ -133,7 +72,7 @@ function App() {
         <IconButton size="md" onClick={() => navigateDate(-1)}>&#8249;</IconButton>
         <div
           className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 cursor-pointer px-2 py-1 rounded-lg transition-colors whitespace-nowrap hover:bg-primary-bg"
-          onClick={() => setSelectedDate(todayStr)}
+          onClick={goToToday}
           title="클릭하면 오늘로 이동"
         >
           <span className="text-base font-semibold text-ink">{formatDisplayDate(selectedDate)}</span>
@@ -167,23 +106,15 @@ function App() {
         <span>완료 <b className="font-bold text-ink">{stats.completed}</b></span>
       </div>
 
-      <ul className="list-none flex flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto pr-0.5 pb-2 todo-scroll">
-        {filteredTodos.length === 0 && (
-          <li className="text-center py-12 text-muted text-body">할 일을 추가해보세요!</li>
-        )}
-        {filteredTodos.map(todo => (
-          <TodoItem
-            key={todo.id}
-            todo={todo}
-            onToggle={toggleComplete}
-            onDelete={deleteTodo}
-            onEdit={editTodo}
-            draggedIdRef={draggedIdRef}
-            draggedCompletedRef={draggedCompletedRef}
-            onReorder={reorderTodo}
-          />
-        ))}
-      </ul>
+      <TodoList
+        todos={todos}
+        filter={filter}
+        selectedDate={selectedDate}
+        onToggle={toggleComplete}
+        onDelete={deleteTodo}
+        onEdit={editTodo}
+        onReorder={reorderTodo}
+      />
 
       <section className="shrink-0 pt-3 pb-6 border-t border-line bg-base">
         <div className="flex gap-2">
@@ -199,7 +130,7 @@ function App() {
             onCompositionEnd={() => setIsComposing(false)}
             onKeyDown={handleKeyDown}
           />
-          <Button variant="primary" size="md" onClick={addTodo}>추가</Button>
+          <Button variant="primary" size="md" onClick={handleAdd}>추가</Button>
         </div>
         {showError && (
           <p className="mt-2 px-3 py-2 bg-danger-light text-danger rounded-lg text-label font-medium">

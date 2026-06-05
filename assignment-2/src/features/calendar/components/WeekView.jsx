@@ -1,5 +1,5 @@
-import { cn } from '../lib/cn'
-import { IconButton } from './ui/IconButton'
+import { cn } from '../../../lib/cn'
+import { IconButton } from '../../../components/ui/IconButton'
 
 const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일']
 
