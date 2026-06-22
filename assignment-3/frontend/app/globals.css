@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #672be0;
+  --color-primary-light: #8a55e8;
+  --color-primary-bg: #f3eeff;
+  --color-primary-hover: #e0d0fa;
+  --color-gray: #f0f0f0;
+  --color-gray-hover: #e5e5e5;
+  --color-danger: #e03b3b;
+  --color-danger-light: #fff0f0;
+  --color-ink: #1a1a2e;
+  --color-muted: #888888;
+  --color-line: #e0e0e0;
+  --color-surface: #ffffff;
+  --color-base: #f8f7fc;
+  --color-today: #1da362;
+  --color-today-bg: #e6f9f0;
+  --shadow-card: 0 4px 20px rgba(103, 43, 224, 0.08);
+  --text-title: 2rem;
+  --text-nav: 1.3rem;
+  --text-icon: 1.1rem;
+  --text-body: 0.95rem;
+  --text-ui: 0.9rem;
+  --text-tab: 0.88rem;
+  --text-label: 0.85rem;
+  --text-meta: 0.82rem;
+  --text-badge: 0.72rem;
+  --text-day: 0.7rem;
+  --text-count: 0.65rem;
+  --tracking-title: -0.5px;
+  --leading-body: 1.4;
+  --opacity-65: 65%;
+  --scale-97: .97;
+  --radius-pill: 20px;
+  --radius-day: 10px;
+}
+
+body {
+  font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+  background-color: var(--color-base);
+  color: var(--color-ink);
+  height: 100dvh;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.todo-scroll::-webkit-scrollbar        { width: 4px; }
+.todo-scroll::-webkit-scrollbar-track  { background: transparent; }
+.todo-scroll::-webkit-scrollbar-thumb  { background: var(--color-line); border-radius: 4px; }
+.todo-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-primary-light); }
+
+.drag-over-top    { border-top: 2px solid var(--color-primary); }
+.drag-over-bottom { border-bottom: 2px solid var(--color-primary); }
+.is-dragging      { opacity: 0.35; }
+
+@utility max-w-app        { max-width: 560px; }
+@utility w-drag-handle    { width: 18px; }
+@utility h-btn-sm         { height: 34px; }
+@utility h-input-date     { height: 30px; }
+@utility size-checkbox    { width: 22px; height: 22px; }
+@utility size-day-circle  { width: 30px; height: 30px; }
+@utility mt-edit          { margin-top: 7px; }
+@utility border-thin      { border-width: 1.5px; }
+@utility transition-interactive {
+  transition-property: opacity, transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
