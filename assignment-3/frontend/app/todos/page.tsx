@@ -25,7 +25,7 @@ export default async function TodosPage({
   return (
     <Suspense>
       <TodoPageClient
-        key={`${selectedDate}-${filter}-${search ?? ''}`}
+        key={`${selectedDate}-${filter}`}
         todos={todos}
         selectedDate={selectedDate}
         weekStartDate={weekStartDate}

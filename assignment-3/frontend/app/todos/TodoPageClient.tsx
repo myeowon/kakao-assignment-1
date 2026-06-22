@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useEffect, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import WeekView from '@/components/WeekView'
 import TodoList from '@/components/TodoList'
+import SearchOverlay from '@/components/SearchOverlay'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { Input } from '@/components/ui/Input'
@@ -53,6 +54,10 @@ export default function TodoPageClient({
   const [showError, setShowError] = useState(false)
   const [isComposing, setIsComposing] = useState(false)
   const [searchInput, setSearchInput] = useState(initialSearch)
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
+
+  useEffect(() => { setTodos(initialTodos) }, [initialTodos])
+  useEffect(() => { setActiveCounts(initialCounts) }, [initialCounts])
 
   const weekStartDate = getMondayOfWeek(selectedDate)
   const isToday = selectedDate === todayStr
@@ -206,9 +211,27 @@ export default function TodoPageClient({
 
   return (
     <div className={cn('w-full max-w-app h-dvh flex flex-col px-4 pt-7', isPending && 'opacity-75')}>
-      <header className="mb-4 shrink-0">
+      <header className="mb-4 shrink-0 flex items-center justify-between">
         <h1 className="text-title font-bold text-primary tracking-title">My Todo</h1>
+        <button
+          type="button"
+          className="flex items-center gap-1.5 h-9 px-3 rounded-xl bg-primary-bg text-primary hover:bg-primary-hover transition-colors"
+          onClick={() => setIsSearchOpen(true)}
+        >
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.5"/>
+            <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+          </svg>
+          <span className="text-meta font-semibold">전체 검색</span>
+        </button>
       </header>
+
+      {isSearchOpen && (
+        <SearchOverlay
+          currentFilter={filter}
+          onClose={() => setIsSearchOpen(false)}
+        />
+      )}
 
       <WeekView
         weekDates={getWeekDates(weekStartDate)}

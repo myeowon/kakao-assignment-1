@@ -4,8 +4,9 @@ import { Todo, FilterType } from '@/types/todo'
 
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:8000'
 
-export async function getTodos(date: string, filter: FilterType = 'all', search?: string): Promise<Todo[]> {
-  const params = new URLSearchParams({ date, filter })
+export async function getTodos(date?: string, filter: FilterType = 'all', search?: string): Promise<Todo[]> {
+  const params = new URLSearchParams({ filter })
+  if (date) params.set('date', date)
   if (search) params.set('search', search)
   const res = await fetch(`${BACKEND_URL}/todos?${params}`, { cache: 'no-store' })
   if (!res.ok) throw new Error('할 일 목록을 불러오지 못했습니다.')
